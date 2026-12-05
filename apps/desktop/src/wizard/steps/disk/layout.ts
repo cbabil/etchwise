@@ -96,6 +96,21 @@ export function layoutError(l: Layout): string {
   return ''
 }
 
+/** Messages that name folders: the sentence the catalogues have, and where the names sit. */
+const NAMED: readonly (readonly [RegExp, string])[] = [
+  [/^(\S+) stays on the system disk\.$/, '%1 stays on the system disk.'],
+  [/^(\S+) and (\S+) would share a volume name\.$/, '%1 and %2 would share a volume name.'],
+]
+
+/** A message of `layoutError` as `tr` takes it: the source sentence, then its names. */
+export function errorParts(error: string): [string, ...string[]] {
+  for (const [pattern, source] of NAMED) {
+    const found = pattern.exec(error)
+    if (found) return [source, ...found.slice(1)]
+  }
+  return [error]
+}
+
 /** What Kura receives, or null to keep one root that fills the disk. */
 export function toStorage(l: Layout): Storage | null {
   if (l.preset === 'simple') return null

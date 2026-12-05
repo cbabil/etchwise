@@ -32,32 +32,37 @@ describe('WizardContainer', () => {
     expect(indices).toEqual([-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
   })
 
-  it('walks Language, Device, OS and Storage to Writing with a fade between steps', async () => {
-    renderWizard(true)
-    await title('Welcome')
-    next()
-    expect(screen.getByRole('main')).toHaveStyle({ opacity: '0' })
-    await title('Select your device')
-    expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
-    fireEvent.click(await screen.findByText('Raspberry Pi 5'))
-    await nextWhenEnabled()
-    await title('Choose operating system')
-    fireEvent.click(await screen.findByText('Raspberry Pi OS (64-bit)'))
-    await nextWhenEnabled()
-    await title('Select your storage device')
-    fireEvent.click(screen.getByRole('button', { name: /^Back/ }))
-    await title('Choose operating system')
-    // Upstream rebuilds the step (StackView clear + push): the list starts
-    // without a current row, so the OS is picked again.
-    fireEvent.click(await screen.findByText('Raspberry Pi OS (64-bit)'))
-    await nextWhenEnabled()
-    await title('Select your storage device')
-    fireEvent.click(await screen.findByText('Apple SDXC Reader Media'))
-    await nextWhenEnabled()
-    await title('Customisation: Choose hostname')
-    fireEvent.click(screen.getByRole('button', { name: /^Skip customisation/ }))
-    await title('Write image')
-  })
+  // Five screens with their real fades: about 4.5 s on an idle machine
+  it(
+    'walks Language, Device, OS and Storage to Writing with a fade between steps',
+    { timeout: 15_000 },
+    async () => {
+      renderWizard(true)
+      await title('Welcome')
+      next()
+      expect(screen.getByRole('main')).toHaveStyle({ opacity: '0' })
+      await title('Select your device')
+      expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
+      fireEvent.click(await screen.findByText('Raspberry Pi 5'))
+      await nextWhenEnabled()
+      await title('Choose operating system')
+      fireEvent.click(await screen.findByText('Raspberry Pi OS (64-bit)'))
+      await nextWhenEnabled()
+      await title('Select your storage device')
+      fireEvent.click(screen.getByRole('button', { name: /^Back/ }))
+      await title('Choose operating system')
+      // Upstream rebuilds the step (StackView clear + push): the list starts
+      // without a current row, so the OS is picked again.
+      fireEvent.click(await screen.findByText('Raspberry Pi OS (64-bit)'))
+      await nextWhenEnabled()
+      await title('Select your storage device')
+      fireEvent.click(await screen.findByText('Apple SDXC Reader Media'))
+      await nextWhenEnabled()
+      await title('Customisation: Choose hostname')
+      fireEvent.click(screen.getByRole('button', { name: /^Skip customisation/ }))
+      await title('Write image')
+    },
+  )
 
   it('opens App Options from the sidebar and closes it', async () => {
     renderWizard()

@@ -20,6 +20,7 @@ import { editSettings, persist, unpersist } from './custom/settings'
 import { useCustomStepNav } from './custom/useCustomStepNav'
 import {
   DISK_CONTEXT as CONTEXT,
+  errorParts,
   fromSettings,
   type Layout,
   layoutError,
@@ -64,7 +65,7 @@ function Fit({ layout }: { layout: Layout }) {
   const sx = { fontSize: fontSize.sm, color: colors.formLabelError }
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: `${spacing.xxSmall}px` }}>
-      {error ? <Box sx={sx}>{tr(error)}</Box> : null}
+      {error ? <Box sx={sx}>{tr(...errorParts(error))}</Box> : null}
       <DescriptionText>{tr('Needs a drive of at least %1.', formatSize(needed))}</DescriptionText>
       {small ? (
         <Box sx={sx}>

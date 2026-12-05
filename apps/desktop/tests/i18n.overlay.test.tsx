@@ -1,4 +1,12 @@
+import { translate } from '@/i18n'
 import { OVERLAY, withOverlay } from '@/i18n/overlay'
+import {
+  DISK_CONTEXT,
+  errorParts,
+  layoutError,
+  SERVER,
+  withPreset,
+} from '@/wizard/steps/disk/layout'
 import { translations } from '@/wizard/steps/LanguageSelectionStep'
 
 describe('Etchwise translation overlay', () => {
@@ -28,5 +36,23 @@ describe('Etchwise translation overlay', () => {
     })
     expect(merged.Other).toEqual({ a: 'b' })
     expect(withOverlay('xx', { C: { a: 'b' } })).toEqual({ C: { a: 'b' } })
+  })
+
+  it('has the Disk layout step, with the folders its messages name', () => {
+    const fr = withOverlay('fr', {})
+    const say = (error: string) => {
+      const [source, ...names] = errorParts(error)
+      return translate(fr, DISK_CONTEXT, source, names)
+    }
+    const custom = withPreset(SERVER, 'custom')
+    const system = say(
+      layoutError({ ...custom, volumes: [{ mount: '/etc', size: '1', rest: false }] }),
+    )
+    expect(system).toContain('/etc')
+    expect(system).not.toContain('stays on')
+    const small = say(layoutError({ ...custom, root: '3' }))
+    expect(small).not.toBe('The root needs at least 4 GiB.')
+    expect(small).toContain('4 GiB')
+    expect(translate(fr, 'WizardContainer', 'Disk layout')).not.toBe('Disk layout')
   })
 })
