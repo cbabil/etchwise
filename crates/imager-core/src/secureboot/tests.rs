@@ -5,7 +5,7 @@ use std::io::{Cursor, Read, Write};
 use fatfs::{FatType, FileSystem, FsOptions};
 use rsa::pkcs1::EncodeRsaPrivateKey;
 use rsa::pkcs8::{EncodePrivateKey, LineEnding};
-use rsa::{Pkcs1v15Sign, RsaPrivateKey};
+use rsa::{Pkcs1v15Sign, PrivateKey};
 use sha2::{Digest, Sha256};
 
 use self::keys::{TestRng, pem, test_key};
@@ -124,7 +124,11 @@ fn boot_sig_verifies_over_sha256_of_boot_img() {
     let signature = hex::decode(sig_hex).unwrap();
     test_key()
         .to_public_key()
-        .verify(Pkcs1v15Sign::new::<Sha256>(), &digest, &signature)
+        .verify(
+            Pkcs1v15Sign::new::<rsa::sha2::Sha256>(),
+            &digest,
+            &signature,
+        )
         .unwrap();
 }
 
@@ -161,7 +165,7 @@ fn rejects_bad_keys() {
         key_fingerprint("nonsense"),
         Err(SecureBootError::InvalidKey(_))
     ));
-    let small = RsaPrivateKey::new(&mut TestRng(7), 1024).unwrap();
+    let small = PrivateKey::new(&mut TestRng(7), 1024).unwrap();
     let small_pem = small.to_pkcs1_pem(LineEnding::LF).unwrap().to_string();
     assert!(matches!(
         boot_sig(b"x", &small_pem, 0),

@@ -5,7 +5,7 @@
 use rsa::pkcs1::DecodeRsaPrivateKey;
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::traits::PublicKeyParts;
-use rsa::{Pkcs1v15Sign, RsaPrivateKey};
+use rsa::{Pkcs1v15Sign, PrivateKey};
 use sha2::{Digest, Sha256};
 
 use super::SecureBootError;
@@ -14,10 +14,10 @@ const MODULUS_BYTES: usize = 256;
 
 /// Parses a PKCS#1 (`RSA PRIVATE KEY`) or PKCS#8 (`PRIVATE KEY`) PEM key and
 /// checks that it is RSA-2048.
-fn load_key(pem: &str) -> Result<RsaPrivateKey, SecureBootError> {
+fn load_key(pem: &str) -> Result<PrivateKey, SecureBootError> {
     let pem = pem.trim();
-    let key = RsaPrivateKey::from_pkcs1_pem(pem)
-        .or_else(|_| RsaPrivateKey::from_pkcs8_pem(pem))
+    let key = PrivateKey::from_pkcs1_pem(pem)
+        .or_else(|_| PrivateKey::from_pkcs8_pem(pem))
         .map_err(|e| SecureBootError::InvalidKey(e.to_string()))?;
     if key.size() != MODULUS_BYTES {
         return Err(SecureBootError::KeySize(key.size() * 8));
@@ -40,7 +40,7 @@ pub fn boot_sig(
 ) -> Result<String, SecureBootError> {
     let key = load_key(private_key_pem)?;
     let digest = Sha256::digest(boot_img);
-    let signature = key.sign(Pkcs1v15Sign::new::<Sha256>(), &digest)?;
+    let signature = key.sign(Pkcs1v15Sign::new::<rsa::sha2::Sha256>(), &digest)?;
     Ok(format!(
         "{}\nts: {timestamp}\nrsa2048: {}\n",
         hex::encode(digest),
@@ -57,9 +57,9 @@ pub fn boot_sig(
 /// Fails on an invalid or non-2048-bit key.
 pub fn key_fingerprint(private_key_pem: &str) -> Result<String, SecureBootError> {
     let key = load_key(private_key_pem)?;
-    let mut blob = key.n().to_bytes_le();
+    let mut blob = key.n().to_le_bytes_trimmed_vartime().into_vec();
     blob.resize(MODULUS_BYTES, 0);
-    let mut exponent = key.e().to_bytes_le();
+    let mut exponent = key.e().to_le_bytes_trimmed_vartime().into_vec();
     if exponent.len() > 8 {
         return Err(SecureBootError::InvalidKey(
             "exponent exceeds 64 bits".into(),
